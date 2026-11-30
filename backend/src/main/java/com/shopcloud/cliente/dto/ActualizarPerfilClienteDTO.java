@@ -2,6 +2,8 @@ package com.shopcloud.cliente.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
+import com.shopcloud.util.Formatos;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -14,5 +16,6 @@ public class ActualizarPerfilClienteDTO {
     private String nombre;
 
     @Size(max = 30, message = "El teléfono no puede superar los 30 caracteres")
+    @Pattern(regexp = Formatos.TELEFONO, message = Formatos.MSG_TELEFONO)
     private String telefono;
 }

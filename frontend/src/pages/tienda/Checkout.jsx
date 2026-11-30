@@ -18,6 +18,7 @@ import { useTiendaPublica } from '../../context/TiendaPublicaContext'
 import { useDatos } from '../../hooks/useDatos'
 import { formatearSoles } from '../../utils/formato'
 import { textoDireccion } from '../../utils/pedido'
+import { documentoIdentidad } from '../../utils/validacion'
 
 const COMPROBANTES = {
   BOLETA: { documento: 'DNI', digitos: 8, etiquetaNombre: 'Nombre completo' },
@@ -237,9 +238,8 @@ export default function Checkout() {
     if (comprobante.guardadoId) return {}
     const reglas = COMPROBANTES[comprobante.tipo]
     const errores = {}
-    if (!new RegExp(`^\\d{${reglas.digitos}}$`).test(comprobante.numeroDocumento)) {
-      errores.numeroDocumento = `El ${reglas.documento} debe tener ${reglas.digitos} dígitos.`
-    }
+    const errorDocumento = documentoIdentidad(reglas.documento, comprobante.numeroDocumento)
+    if (errorDocumento) errores.numeroDocumento = errorDocumento
     if (!comprobante.nombreRazonSocial.trim()) {
       errores.nombreRazonSocial = `Ingresa ${reglas.etiquetaNombre.toLowerCase()}.`
     }

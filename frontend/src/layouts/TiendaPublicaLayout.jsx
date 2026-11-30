@@ -1,8 +1,10 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Link, Outlet, useParams } from 'react-router'
 import LogoTienda from '../components/tienda/LogoTienda'
 import { TiendaPublicaProvider, useTiendaPublica } from '../context/TiendaPublicaContext'
 import { textoSobre } from '../utils/color'
+import Cargando from '../components/ui/Cargando'
+import BotonTema from '../components/BotonTema'
 
 const COLOR_POR_DEFECTO = '#059669'
 
@@ -51,6 +53,7 @@ function Estructura() {
             <span className="truncate text-lg font-semibold text-slate-900">{tienda.nombre}</span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
+            <BotonTema />
           {cliente ? (
             <div className="flex items-center gap-2 text-sm">
               <Link to={`${base}/cuenta/pedidos`} className="max-w-40 truncate rounded-lg px-2 py-2 font-medium text-slate-700 hover:bg-slate-100">
@@ -83,7 +86,9 @@ function Estructura() {
       </header>
 
       <main className="flex-1">
-        <Outlet />
+        <Suspense fallback={<Cargando />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="border-t border-slate-200 bg-slate-50">

@@ -8,7 +8,9 @@ import Alerta from '../../../components/ui/Alerta'
 import Boton from '../../../components/ui/Boton'
 import Campo from '../../../components/ui/Campo'
 import { useTiendas } from '../../../context/TiendaContext'
-import { datosInicialesTienda, generarSlug, vaciosANull } from '../../../utils/tienda'
+import { useValidacion } from '../../../hooks/useValidacion'
+import { datosInicialesTienda, ESQUEMA_TIENDA, generarSlug, vaciosANull } from '../../../utils/tienda'
+import { useAvisos } from '../../../context/AvisosContext'
 
 export default function NuevaTienda() {
   const { guardarEnLista, seleccionar } = useTiendas()
@@ -17,9 +19,10 @@ export default function NuevaTienda() {
   const [planes, setPlanes] = useState([])
   const [planId, setPlanId] = useState(null)
   const [datos, setDatos] = useState({ ...datosInicialesTienda(), slug: '' })
-  const [errores, setErrores] = useState({})
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA_TIENDA)
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
 
   useEffect(() => {
     listarPlanes()
@@ -31,17 +34,29 @@ export default function NuevaTienda() {
   }, [])
 
   function cambiar(evento) {
-    setDatos({ ...datos, [evento.target.name]: evento.target.value })
+    const nuevos = { ...datos, [evento.target.name]: evento.target.value }
+    setDatos(nuevos)
+    revisarSiHayError(evento.target.name, nuevos)
   }
+
+  const alSalir = (evento) => revisar(evento.target.name, datos)
 
   async function enviar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrores({})
     setMensaje('')
+    if (!revisarTodo(datos)) {
+      setMensaje('Revisa los campos marcados.')
+      return
+    }
+    if (!planId) {
+      setMensaje('Elige un plan para tu prueba gratis.')
+      return
+    }
+    setEnviando(true)
     try {
       const nueva = await crearTienda(vaciosANull({ ...datos, planId }))
       guardarEnLista(nueva)
+      avisar(`Tienda "${nueva.nombre}" creada. ¡Tienes 7 días de prueba gratis!`)
       seleccionar(nueva.id)
       navegar('/panel')
     } catch (error) {
@@ -71,6 +86,7 @@ export default function NuevaTienda() {
           datos={datos}
           errores={errores}
           onChange={cambiar}
+          onBlur={alSalir}
           despuesDelNombre={
             <Campo
               etiqueta="Dirección (opcional)"
@@ -79,6 +95,7 @@ export default function NuevaTienda() {
               placeholder={generarSlug(datos.nombre) || 'mi-tienda'}
               value={datos.slug}
               onChange={cambiar}
+              onBlur={alSalir}
               error={errores.slug}
               ayuda={`Tu tienda quedará en /tienda/${slugPrevisto}. Si ya está en uso, se le agrega un número. No se puede cambiar después.`}
             />

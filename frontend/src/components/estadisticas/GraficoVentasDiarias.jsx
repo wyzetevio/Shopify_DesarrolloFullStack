@@ -114,7 +114,7 @@ export default function GraficoVentasDiarias({ dias }) {
         {/* Rejilla y eje Y: 1px, sólida y apenas visible. */}
         {marcas.map((v) => (
           <g key={v}>
-            <line x1={M.izquierda} x2={ancho - M.derecha} y1={y(v)} y2={y(v)} stroke="#e2e8f0" strokeWidth="1" />
+            <line x1={M.izquierda} x2={ancho - M.derecha} y1={y(v)} y2={y(v)} strokeWidth="1" className="stroke-slate-200" />
             <text x={M.izquierda - 8} y={y(v)} dy="0.32em" textAnchor="end" className="fill-slate-500 text-[11px] tabular-nums">
               {etiquetaEje(v)}
             </text>
@@ -122,7 +122,7 @@ export default function GraficoVentasDiarias({ dias }) {
         ))}
 
         {/* Línea vertical del día activo. */}
-        {dia && <line x1={centro(activo)} x2={centro(activo)} y1={M.arriba} y2={base} stroke="#cbd5e1" strokeWidth="1" />}
+        {dia && <line x1={centro(activo)} x2={centro(activo)} y1={M.arriba} y2={base} strokeWidth="1" className="stroke-slate-300" />}
 
         {dias.map((d, i) =>
           d.monto > 0 ? (

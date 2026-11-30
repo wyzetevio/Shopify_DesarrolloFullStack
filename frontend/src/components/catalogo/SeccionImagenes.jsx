@@ -6,6 +6,8 @@ import Boton from '../ui/Boton'
 import BotonConfirmar from '../ui/BotonConfirmar'
 import Campo from '../ui/Campo'
 import Insignia from '../ui/Insignia'
+import { url as validarUrl } from '../../utils/validacion'
+import { useAvisos } from '../../context/AvisosContext'
 
 function Miniatura({ url, className }) {
   const [fallo, setFallo] = useState(false)
@@ -28,19 +30,23 @@ export default function SeccionImagenes({ productoId, limite, puedeEditar }) {
   const [errorUrl, setErrorUrl] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
 
   const lista = [...(imagenes ?? [])].sort((a, b) => Number(b.esPrincipal) - Number(a.esPrincipal) || a.id - b.id)
   const lleno = limite != null && lista.length >= limite
 
   async function agregar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrorUrl('')
     setMensaje('')
+    const invalida = validarUrl(url)
+    setErrorUrl(invalida)
+    if (invalida) return
+    setEnviando(true)
     try {
       // La primera imagen queda como principal.
       const nueva = await agregarImagen(productoId, { urlImagen: url.trim(), esPrincipal: lista.length === 0 })
       setDatos((actuales) => [...actuales, nueva])
+      avisar('Imagen agregada.')
       setUrl('')
     } catch (e) {
       setErrorUrl(e.errores?.urlImagen ?? '')

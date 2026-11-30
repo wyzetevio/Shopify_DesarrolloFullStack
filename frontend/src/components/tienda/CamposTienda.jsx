@@ -17,11 +17,12 @@ function Seccion({ titulo, descripcion, children }) {
  * Campos del formulario. `datos` usa los mismos nombres que los DTO del backend,
  * así los errores de validación (`errores.nombre`, `errores.correoContacto`...) caen en su campo.
  */
-export default function CamposTienda({ datos, errores, onChange, deshabilitado = false, despuesDelNombre }) {
+export default function CamposTienda({ datos, errores, onChange, onBlur, deshabilitado = false, despuesDelNombre }) {
   const props = (nombre) => ({
     name: nombre,
     value: datos[nombre],
     onChange,
+    onBlur,
     error: errores[nombre],
     disabled: deshabilitado,
   })
@@ -58,8 +59,22 @@ export default function CamposTienda({ datos, errores, onChange, deshabilitado =
       </Seccion>
 
       <Seccion titulo="Contacto" descripcion="Opcional. Se muestra en tu tienda.">
-        <Campo etiqueta="Correo de contacto" type="email" maxLength={150} {...props('correoContacto')} />
-        <Campo etiqueta="Teléfono de contacto" type="tel" maxLength={30} {...props('telefonoContacto')} />
+        <Campo
+          etiqueta="Correo de contacto"
+          type="email"
+          autoComplete="email"
+          placeholder="ventas@mitienda.com"
+          maxLength={150}
+          {...props('correoContacto')}
+        />
+        <Campo
+          etiqueta="Teléfono de contacto"
+          type="tel"
+          autoComplete="tel"
+          placeholder="+51 987 654 321"
+          maxLength={30}
+          {...props('telefonoContacto')}
+        />
       </Seccion>
     </>
   )

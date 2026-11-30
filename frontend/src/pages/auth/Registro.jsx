@@ -4,14 +4,23 @@ import Alerta from '../../components/ui/Alerta'
 import Boton from '../../components/ui/Boton'
 import Campo from '../../components/ui/Campo'
 import { useAuth } from '../../context/AuthContext'
+import FuerzaContrasena from '../../components/ui/FuerzaContrasena'
+import { useValidacion } from '../../hooks/useValidacion'
+import { correo, maximo, minimo, obligatorio } from '../../utils/validacion'
 import TarjetaAuth from './TarjetaAuth'
+
+const ESQUEMA = {
+  nombre: [obligatorio('tu nombre'), maximo(100)],
+  correoElectronico: [obligatorio('tu correo electrónico'), correo, maximo(150)],
+  contrasena: [obligatorio('una contraseña'), minimo(8), maximo(100)],
+}
 
 export default function Registro() {
   const { autenticado, crearCuenta } = useAuth()
   const navegar = useNavigate()
 
   const [datos, setDatos] = useState({ nombre: '', correoElectronico: '', contrasena: '' })
-  const [errores, setErrores] = useState({})
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA)
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -20,17 +29,21 @@ export default function Registro() {
   }
 
   function cambiar(evento) {
-    setDatos({ ...datos, [evento.target.name]: evento.target.value })
+    const nuevos = { ...datos, [evento.target.name]: evento.target.value }
+    setDatos(nuevos)
+    revisarSiHayError(evento.target.name, nuevos)
   }
+
+  const alSalir = (evento) => revisar(evento.target.name, datos)
 
   async function enviar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrores({})
     setMensaje('')
+    if (!revisarTodo(datos)) return
+    setEnviando(true)
     try {
       // El registro ya devuelve un token: la cuenta queda con la sesión iniciada.
-      await crearCuenta(datos)
+      await crearCuenta({ ...datos, nombre: datos.nombre.trim(), correoElectronico: datos.correoElectronico.trim() })
       navegar('/panel', { replace: true })
     } catch (error) {
       setErrores(error.errores ?? {})
@@ -63,6 +76,7 @@ export default function Registro() {
           maxLength={100}
           value={datos.nombre}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.nombre}
         />
         <Campo
@@ -74,6 +88,7 @@ export default function Registro() {
           maxLength={150}
           value={datos.correoElectronico}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.correoElectronico}
         />
         <Campo
@@ -86,9 +101,11 @@ export default function Registro() {
           maxLength={100}
           value={datos.contrasena}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.contrasena}
+          ayuda="Mínimo 8 caracteres."
         />
-        <p className="-mt-2 text-xs text-slate-500">Mínimo 8 caracteres.</p>
+        <FuerzaContrasena contrasena={datos.contrasena} />
         <Boton type="submit" cargando={enviando} className="w-full">
           Crear cuenta
         </Boton>

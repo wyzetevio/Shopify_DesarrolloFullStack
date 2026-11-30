@@ -9,6 +9,7 @@ import Insignia from '../../components/ui/Insignia'
 import { useTiendas } from '../../context/TiendaContext'
 import { useDatos } from '../../hooks/useDatos'
 import { diasRestantes, formatearFecha, formatearSoles } from '../../utils/formato'
+import { useAvisos } from '../../context/AvisosContext'
 
 const ESTADOS = {
   ACTIVA: { texto: 'Activa', tono: 'verde' },
@@ -80,6 +81,7 @@ export default function Suscripcion() {
   const { datos, cargando, error, recargar } = useDatos(cargar)
   const [historial, planes] = datos ?? [[], []]
   const [aviso, setAviso] = useState({ tipo: 'error', texto: '' })
+  const avisar = useAvisos()
 
   const vigente = historial.find((s) => s.vigente) ?? null
   // Con la tienda desactivada el backend no permite contratar.
@@ -92,7 +94,7 @@ export default function Suscripcion() {
       await accion()
       await recargar()
       guardarEnLista(await obtenerTienda(tienda.id))
-      setAviso({ tipo: 'exito', texto: exito })
+      avisar(exito)
     } catch (e) {
       setAviso({ tipo: 'error', texto: e.message })
     }
