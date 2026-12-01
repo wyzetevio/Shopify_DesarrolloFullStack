@@ -2,6 +2,7 @@ package com.shopcloud.usuario.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import com.shopcloud.util.Formatos;
 import lombok.Getter;
@@ -13,6 +14,7 @@ public class ActualizarUsuarioDTO {
 
     @NotBlank(message = "El nombre es obligatorio")
     @Size(max = 100)
+    @Pattern(regexp = Formatos.SOLO_LETRAS, message = Formatos.MSG_SOLO_LETRAS)
     private String nombre;
 
     @NotBlank(message = "El correo electrónico es obligatorio")

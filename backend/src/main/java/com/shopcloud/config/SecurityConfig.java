@@ -59,7 +59,13 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> {})
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/registro", "/api/auth/login").permitAll()
+                        .requestMatchers(
+                                "/api/auth/registro",
+                                "/api/auth/login",
+                                "/api/auth/registro/verificar",
+                                "/api/auth/login/verificar",
+                                "/api/auth/codigo/reenviar"
+                        ).permitAll()
                         .requestMatchers("/api/publico/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/planes/**").permitAll()
                         .requestMatchers(

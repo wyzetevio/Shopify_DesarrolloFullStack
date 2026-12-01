@@ -12,15 +12,29 @@ class FormatosTest {
     }
 
     @Test
-    void telefonoAceptaFormatosComunesYRechazaTexto() {
+    void telefonoExigeCodigoDePaisSoloDigitosYLaCantidadDelPais() {
         assertTrue(cumple(Formatos.TELEFONO, ""));
-        assertTrue(cumple(Formatos.TELEFONO, "987654321"));
-        assertTrue(cumple(Formatos.TELEFONO, "+51 987 654 321"));
-        assertTrue(cumple(Formatos.TELEFONO, "(01) 234-5678"));
-        assertFalse(cumple(Formatos.TELEFONO, "12345"));
-        assertFalse(cumple(Formatos.TELEFONO, "abc123456"));
-        assertFalse(cumple(Formatos.TELEFONO, "1234567890123456"));
-        assertFalse(cumple(Formatos.TELEFONO, "98+7654321"));
+        assertTrue(cumple(Formatos.TELEFONO, "+51 987654321"));
+        assertTrue(cumple(Formatos.TELEFONO, "+57 3001234567"));
+        assertTrue(cumple(Formatos.TELEFONO, "+591 71234567"));
+        assertFalse(cumple(Formatos.TELEFONO, "987654321"));        // sin código de país
+        assertFalse(cumple(Formatos.TELEFONO, "+51 98765432"));     // Perú: 9 dígitos
+        assertFalse(cumple(Formatos.TELEFONO, "+51 9876543210"));
+        assertFalse(cumple(Formatos.TELEFONO, "+51 987 654 321"));  // solo dígitos
+        assertFalse(cumple(Formatos.TELEFONO, "+51 98765432a"));
+        assertFalse(cumple(Formatos.TELEFONO, "+99 987654321"));    // país no admitido
+    }
+
+    @Test
+    void soloLetrasRechazaNumeros() {
+        assertTrue(cumple(Formatos.SOLO_LETRAS, ""));
+        assertTrue(cumple(Formatos.SOLO_LETRAS, "María José Pérez-Ñique"));
+        assertTrue(cumple(Formatos.SOLO_LETRAS, "San Juan de Lurigancho"));
+        assertTrue(cumple(Formatos.SOLO_LETRAS, "O'Higgins"));
+        assertFalse(cumple(Formatos.SOLO_LETRAS, "Juan 2"));
+        assertFalse(cumple(Formatos.SOLO_LETRAS, "12345"));
+        assertFalse(cumple(Formatos.SOLO_LETRAS, "..."));
+        assertFalse(cumple(Formatos.SOLO_LETRAS, "Ana@"));
     }
 
     @Test

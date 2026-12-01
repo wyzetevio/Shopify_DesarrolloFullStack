@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { vaciosANull } from '../../utils/tienda'
-import { maximo, obligatorio } from '../../utils/validacion'
+import { maximo, obligatorio, soloLetras } from '../../utils/validacion'
 import Alerta from '../ui/Alerta'
 import Campo from '../ui/Campo'
 import { useAvisos } from '../../context/AvisosContext'
@@ -15,9 +15,9 @@ function desde(direccion) {
 
 const ESQUEMA_DIRECCION = {
   lineaDireccion: [obligatorio('la dirección'), maximo(255)],
-  ciudad: [obligatorio('la ciudad'), maximo(100)],
-  distrito: [maximo(100)],
-  departamento: [maximo(100)],
+  ciudad: [obligatorio('la ciudad'), soloLetras, maximo(100)],
+  distrito: [soloLetras, maximo(100)],
+  departamento: [soloLetras, maximo(100)],
   codigoPostal: [
     (v) => (v.trim() && !/^[0-9A-Za-z -]+$/.test(v.trim()) ? 'Usa solo números y letras.' : ''),
     maximo(20),

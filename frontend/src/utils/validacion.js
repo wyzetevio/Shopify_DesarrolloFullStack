@@ -6,12 +6,16 @@
  *   const errores = validar(datos, { correo: [obligatorio('el correo'), correo] })
  */
 
+import { separarTelefono } from './telefono'
+
 const texto = (valor) => (valor == null ? '' : String(valor).trim())
 
 // Usuario@dominio.ext: exige un punto en el dominio (el @Email del backend acepta "a@b").
 const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/
-// Dígitos con espacios, guiones, paréntesis y un "+" inicial opcional: "+51 987 654 321".
-const RE_TELEFONO = /^\+?[\d\s()-]+$/
+// "+código número", solo dígitos: "+51 987654321".
+const RE_TELEFONO = /^\+\d{1,3} \d+$/
+// Misma regla que Formatos.SOLO_LETRAS del backend.
+const RE_SOLO_LETRAS = /^(?=.*\p{L})[\p{L}\s'.-]+$/u
 const RE_COLOR = /^#[0-9a-fA-F]{6}$/
 
 export const obligatorio = (nombre) => (valor) => (texto(valor) ? '' : `Ingresa ${nombre}.`)
@@ -25,13 +29,24 @@ export const minimo = (limite) => (valor) =>
 export const correo = (valor) =>
   texto(valor) && !RE_CORREO.test(texto(valor)) ? 'Ingresa un correo válido, por ejemplo nombre@correo.com.' : ''
 
+/** Teléfono "+51 987654321" (ver CampoTelefono): solo dígitos y la cantidad exacta del país elegido. */
 export const telefono = (valor) => {
   const v = texto(valor)
   if (!v) return ''
-  const digitos = v.replace(/\D/g, '').length
-  return RE_TELEFONO.test(v) && digitos >= 6 && digitos <= 15
-    ? ''
-    : 'Ingresa un teléfono válido (solo números, espacios, guiones o +), entre 6 y 15 dígitos.'
+  const { pais, numero } = separarTelefono(v)
+  if (!RE_TELEFONO.test(v)) return 'El teléfono solo puede tener números.'
+  if (numero.length !== pais.digitos) {
+    return `Un teléfono de ${pais.nombre} (+${pais.prefijo}) debe tener ${pais.digitos} dígitos; tiene ${numero.length}.`
+  }
+  return ''
+}
+
+/** Nombres, distritos, ciudades...: letras (con tildes y ñ), espacios, apóstrofos, puntos y guiones. */
+export const soloLetras = (valor) => {
+  const v = texto(valor)
+  if (!v) return ''
+  if (/\d/.test(v)) return 'No puede contener números.'
+  return RE_SOLO_LETRAS.test(v) ? '' : 'Usa solo letras, sin símbolos.'
 }
 
 export const url = (valor) => {

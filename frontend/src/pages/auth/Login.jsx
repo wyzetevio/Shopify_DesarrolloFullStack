@@ -6,6 +6,7 @@ import Campo from '../../components/ui/Campo'
 import { useAuth } from '../../context/AuthContext'
 import { useValidacion } from '../../hooks/useValidacion'
 import { correo, obligatorio } from '../../utils/validacion'
+import PasoCodigo from './PasoCodigo'
 import TarjetaAuth from './TarjetaAuth'
 
 const ESQUEMA = {
@@ -22,9 +23,25 @@ export default function Login() {
   const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA)
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Segundo paso: { desafioId, correoEnmascarado } cuando el backend pide el código del correo.
+  const [desafio, setDesafio] = useState(null)
 
   if (autenticado && !enviando) {
     return <Navigate to={destino} replace />
+  }
+
+  if (desafio) {
+    return (
+      <PasoCodigo
+        motivo="login"
+        desafio={desafio}
+        onVolver={() => {
+          setDesafio(null)
+          setDatos((d) => ({ ...d, contrasena: '' }))
+        }}
+        onListo={() => navegar(destino, { replace: true })}
+      />
+    )
   }
 
   function cambiar(evento) {
@@ -41,7 +58,12 @@ export default function Login() {
     if (!revisarTodo(datos)) return
     setEnviando(true)
     try {
-      await entrar({ ...datos, correoElectronico: datos.correoElectronico.trim() })
+      const resultado = await entrar({ ...datos, correoElectronico: datos.correoElectronico.trim() })
+      if (resultado.requiereCodigo) {
+        setDesafio(resultado)
+        setEnviando(false)
+        return
+      }
       navegar(destino, { replace: true })
     } catch (error) {
       setErrores(error.errores ?? {})

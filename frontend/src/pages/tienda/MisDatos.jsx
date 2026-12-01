@@ -19,7 +19,9 @@ import { useTiendaPublica } from '../../context/TiendaPublicaContext'
 import { useDatos } from '../../hooks/useDatos'
 import { textoDireccion } from '../../utils/pedido'
 import { useValidacion } from '../../hooks/useValidacion'
-import { documentoIdentidad, maximo, obligatorio, telefono } from '../../utils/validacion'
+import { documentoIdentidad, maximo, obligatorio, soloLetras, telefono } from '../../utils/validacion'
+import { normalizarTelefono } from '../../utils/telefono'
+import CampoTelefono from '../../components/ui/CampoTelefono'
 import { useAvisos } from '../../context/AvisosContext'
 
 const botonTienda =
@@ -75,12 +77,12 @@ function Perfil({ slug }) {
 }
 
 const ESQUEMA_PERFIL = {
-  nombre: [obligatorio('tu nombre'), maximo(150)],
+  nombre: [obligatorio('tu nombre'), soloLetras, maximo(150)],
   telefono: [telefono, maximo(30)],
 }
 
 function FormularioPerfil({ perfil, slug, onGuardado }) {
-  const [datos, setDatos] = useState({ nombre: perfil.nombre, telefono: perfil.telefono ?? '' })
+  const [datos, setDatos] = useState({ nombre: perfil.nombre, telefono: normalizarTelefono(perfil.telefono) })
   const avisar = useAvisos()
   const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA_PERFIL)
   const [aviso, setAviso] = useState({ tipo: 'error', texto: '' })
@@ -119,12 +121,9 @@ function FormularioPerfil({ perfil, slug, onGuardado }) {
           onBlur={() => revisar('nombre', datos)}
           error={errores.nombre}
         />
-        <Campo
+        <CampoTelefono
           etiqueta="Teléfono"
-          type="tel"
-          autoComplete="tel"
-          placeholder="987 654 321"
-          maxLength={30}
+          name="telefono"
           value={datos.telefono}
           onChange={(e) => {
             const nuevos = { ...datos, telefono: e.target.value }

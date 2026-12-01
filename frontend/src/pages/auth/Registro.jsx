@@ -6,11 +6,12 @@ import Campo from '../../components/ui/Campo'
 import { useAuth } from '../../context/AuthContext'
 import FuerzaContrasena from '../../components/ui/FuerzaContrasena'
 import { useValidacion } from '../../hooks/useValidacion'
-import { correo, maximo, minimo, obligatorio } from '../../utils/validacion'
+import { correo, maximo, minimo, obligatorio, soloLetras } from '../../utils/validacion'
+import PasoCodigo from './PasoCodigo'
 import TarjetaAuth from './TarjetaAuth'
 
 const ESQUEMA = {
-  nombre: [obligatorio('tu nombre'), maximo(100)],
+  nombre: [obligatorio('tu nombre'), soloLetras, maximo(100)],
   correoElectronico: [obligatorio('tu correo electrónico'), correo, maximo(150)],
   contrasena: [obligatorio('una contraseña'), minimo(8), maximo(100)],
 }
@@ -23,9 +24,22 @@ export default function Registro() {
   const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA)
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Segundo paso: { desafioId, correoEnmascarado } mientras se espera el código del correo.
+  const [desafio, setDesafio] = useState(null)
 
   if (autenticado && !enviando) {
     return <Navigate to="/panel" replace />
+  }
+
+  if (desafio) {
+    return (
+      <PasoCodigo
+        motivo="registro"
+        desafio={desafio}
+        onVolver={() => setDesafio(null)}
+        onListo={() => navegar('/panel', { replace: true })}
+      />
+    )
   }
 
   function cambiar(evento) {
@@ -42,8 +56,13 @@ export default function Registro() {
     if (!revisarTodo(datos)) return
     setEnviando(true)
     try {
-      // El registro ya devuelve un token: la cuenta queda con la sesión iniciada.
-      await crearCuenta({ ...datos, nombre: datos.nombre.trim(), correoElectronico: datos.correoElectronico.trim() })
+      // Normalmente pide el código del correo; la cuenta se crea al confirmarlo.
+      const resultado = await crearCuenta({ ...datos, nombre: datos.nombre.trim(), correoElectronico: datos.correoElectronico.trim() })
+      if (resultado.requiereCodigo) {
+        setDesafio(resultado)
+        setEnviando(false)
+        return
+      }
       navegar('/panel', { replace: true })
     } catch (error) {
       setErrores(error.errores ?? {})

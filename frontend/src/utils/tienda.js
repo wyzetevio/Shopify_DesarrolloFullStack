@@ -1,5 +1,6 @@
 import { diasRestantes, formatearFecha } from './formato'
 import { quitarTildes } from './texto'
+import { normalizarTelefono } from './telefono'
 import { color, correo, maximo, obligatorio, telefono, url } from './validacion'
 
 /**
@@ -77,6 +78,6 @@ export function datosInicialesTienda(tienda) {
     urlBanner: tienda?.urlBanner ?? '',
     colorPrimario: tienda?.colorPrimario ?? COLOR_POR_DEFECTO,
     correoContacto: tienda?.correoContacto ?? '',
-    telefonoContacto: tienda?.telefonoContacto ?? '',
+    telefonoContacto: normalizarTelefono(tienda?.telefonoContacto),
   }
 }

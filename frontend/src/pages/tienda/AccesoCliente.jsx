@@ -5,7 +5,8 @@ import Campo from '../../components/ui/Campo'
 import { useTiendaPublica } from '../../context/TiendaPublicaContext'
 import FuerzaContrasena from '../../components/ui/FuerzaContrasena'
 import { useValidacion } from '../../hooks/useValidacion'
-import { correo, maximo, minimo, obligatorio, telefono } from '../../utils/validacion'
+import CampoTelefono from '../../components/ui/CampoTelefono'
+import { correo, maximo, minimo, obligatorio, soloLetras, telefono } from '../../utils/validacion'
 
 // Páginas a las que se puede volver después de ingresar (?volver=checkout).
 const DESTINOS = ['checkout', 'carrito', 'cuenta', 'cuenta/pedidos']
@@ -15,7 +16,7 @@ const DESTINOS = ['checkout', 'carrito', 'cuenta', 'cuenta/pedidos']
  * el mismo correo puede tener otra cuenta, independiente, en otra tienda.
  */
 const ESQUEMA_REGISTRO = {
-  nombre: [obligatorio('tu nombre completo'), maximo(150)],
+  nombre: [obligatorio('tu nombre completo'), soloLetras, maximo(150)],
   correoElectronico: [obligatorio('tu correo electrónico'), correo, maximo(150)],
   contrasena: [obligatorio('una contraseña'), minimo(8), maximo(100)],
   telefono: [telefono, maximo(30)],
@@ -131,12 +132,9 @@ export default function AccesoCliente({ modo }) {
         />
         {esRegistro && <FuerzaContrasena contrasena={datos.contrasena} />}
         {esRegistro && (
-          <Campo
+          <CampoTelefono
             etiqueta="Teléfono (opcional)"
             name="telefono"
-            type="tel"
-            autoComplete="tel"
-            maxLength={30}
             value={datos.telefono}
             onChange={cambiar}
             onBlur={alSalir}

@@ -1,5 +1,7 @@
 import { COLOR_POR_DEFECTO } from '../../utils/tienda'
 import Campo from '../ui/Campo'
+import CampoImagen from '../ui/CampoImagen'
+import CampoTelefono from '../ui/CampoTelefono'
 
 function Seccion({ titulo, descripcion, children }) {
   return (
@@ -35,9 +37,9 @@ export default function CamposTienda({ datos, errores, onChange, onBlur, deshabi
         <Campo etiqueta="Descripción" multilinea {...props('descripcion')} />
       </Seccion>
 
-      <Seccion titulo="Apariencia" descripcion="Pega la URL de una imagen publicada en internet.">
-        <Campo etiqueta="URL del logo" type="url" maxLength={500} placeholder="https://..." {...props('urlLogo')} />
-        <Campo etiqueta="URL del banner" type="url" maxLength={500} placeholder="https://..." {...props('urlBanner')} />
+      <Seccion titulo="Apariencia" descripcion="Sube una imagen desde tu computadora o pega su URL.">
+        <CampoImagen etiqueta="Logo" {...props('urlLogo')} />
+        <CampoImagen etiqueta="Banner" ancha {...props('urlBanner')} />
         <div>
           <label htmlFor="colorPrimario" className="mb-1 block text-sm font-medium text-slate-700">
             Color principal
@@ -67,14 +69,7 @@ export default function CamposTienda({ datos, errores, onChange, onBlur, deshabi
           maxLength={150}
           {...props('correoContacto')}
         />
-        <Campo
-          etiqueta="Teléfono de contacto"
-          type="tel"
-          autoComplete="tel"
-          placeholder="+51 987 654 321"
-          maxLength={30}
-          {...props('telefonoContacto')}
-        />
+        <CampoTelefono etiqueta="Teléfono de contacto" {...props('telefonoContacto')} />
       </Seccion>
     </>
   )

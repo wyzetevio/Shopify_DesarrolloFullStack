@@ -204,6 +204,12 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ProblemDetail manejarArchivoGrande(Exception ex, HttpServletRequest request) {
+        return crearProblemDetail(HttpStatus.PAYLOAD_TOO_LARGE, "Archivo demasiado grande",
+                "La imagen no puede pesar más de 2 MB", request);
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail manejarErrorGeneral(
             Exception ex,
