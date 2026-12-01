@@ -1,65 +1,61 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { iniciarSesion, obtenerUsuarioActual, registrarse, verificarCodigo } from '../api/auth'
+import { cerrarSesionPropietario, iniciarSesion, obtenerUsuarioActual, registrarse, verificarCodigo } from '../api/auth'
 import { configurarAlExpirarSesionPropietario } from '../api/cliente'
-import { sesionPropietario } from '../api/sesion'
+import { tiendaActual } from '../api/sesion'
 
 const AuthContext = createContext(null)
 
-function sesionDesdeRespuesta(respuesta) {
-  return {
-    token: respuesta.token,
-    usuario: {
-      id: respuesta.usuarioId,
-      nombre: respuesta.nombre,
-      correoElectronico: respuesta.correoElectronico,
-      roles: respuesta.roles ?? [],
-    },
-  }
-}
+const usuarioDesdeRespuesta = (respuesta) => ({
+  id: respuesta.usuarioId,
+  nombre: respuesta.nombre,
+  correoElectronico: respuesta.correoElectronico,
+  roles: respuesta.roles ?? [],
+})
 
-/** Sesión del propietario: quién es y si inició sesión. */
+/**
+ * Sesión del propietario: quién es y si inició sesión.
+ * El token vive en una cookie HttpOnly que JavaScript no puede leer, así que al abrir la app
+ * se pregunta al backend (/auth/me) si hay sesión. Mientras tanto, `verificando` es true.
+ */
 export function AuthProvider({ children }) {
-  const [sesion, setSesion] = useState(() => sesionPropietario.obtener())
+  const [usuario, setUsuario] = useState(null)
+  const [verificando, setVerificando] = useState(true)
 
-  const cerrarSesion = useCallback(() => {
-    sesionPropietario.borrar()
-    setSesion(null)
+  /** Olvida la sesión en la app (sin llamar al backend): para cuando la cookie ya no vale. */
+  const olvidarSesion = useCallback(() => {
+    tiendaActual.borrar()
+    setUsuario(null)
   }, [])
 
-  // Si la API responde 401 (token vencido o inválido), se cierra la sesión.
+  /** Cierra la sesión: el backend borra la cookie. */
+  const cerrarSesion = useCallback(() => {
+    olvidarSesion()
+    cerrarSesionPropietario().catch(() => {
+      // Si falla, la cookie vence sola; la app ya no muestra la sesión.
+    })
+  }, [olvidarSesion])
+
+  // Si la API responde 401 (sesión vencida o inválida), se olvida la sesión.
   // RutaProtegida se encarga de llevar al login.
   useEffect(() => {
-    configurarAlExpirarSesionPropietario(cerrarSesion)
-  }, [cerrarSesion])
+    configurarAlExpirarSesionPropietario(olvidarSesion)
+  }, [olvidarSesion])
 
-  // Al abrir la app con una sesión guardada, se confirma que el token sigue valiendo
-  // y se actualizan los datos del usuario.
-  const tokenGuardado = sesion?.token
+  // Al abrir la app: ¿la cookie de sesión sigue valiendo?
   useEffect(() => {
-    if (!tokenGuardado) return
     let vigente = true
     obtenerUsuarioActual()
-      .then((usuario) => {
-        if (!vigente) return
-        setSesion((actual) => {
-          if (!actual) return actual
-          const nueva = { ...actual, usuario: { ...actual.usuario, ...usuario } }
-          sesionPropietario.guardar(nueva)
-          return nueva
-        })
-      })
-      .catch(() => {
-        // Un 401 ya cerró la sesión. Otros errores (backend apagado) no la cierran.
-      })
+      .then((datos) => vigente && setUsuario({ ...datos, roles: datos.roles ?? [] }))
+      .catch(() => vigente && setUsuario(null))
+      .finally(() => vigente && setVerificando(false))
     return () => {
       vigente = false
     }
-  }, [tokenGuardado])
+  }, [])
 
   const guardarSesion = useCallback((respuesta) => {
-    const nueva = sesionDesdeRespuesta(respuesta)
-    sesionPropietario.guardar(nueva)
-    setSesion(nueva)
+    setUsuario(usuarioDesdeRespuesta(respuesta))
+    setVerificando(false)
   }, [])
 
   /**
@@ -88,14 +84,15 @@ export function AuthProvider({ children }) {
 
   const valor = useMemo(
     () => ({
-      usuario: sesion?.usuario ?? null,
-      autenticado: Boolean(sesion?.token),
+      usuario,
+      autenticado: Boolean(usuario),
+      verificando,
       entrar,
       confirmarCodigo,
       crearCuenta,
       cerrarSesion,
     }),
-    [sesion, entrar, confirmarCodigo, crearCuenta, cerrarSesion],
+    [usuario, verificando, entrar, confirmarCodigo, crearCuenta, cerrarSesion],
   )
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>

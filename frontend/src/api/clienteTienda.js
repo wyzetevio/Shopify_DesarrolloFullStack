@@ -1,25 +1,23 @@
 import { apiPublica, crearInstancia } from './cliente'
 import { normalizarError } from './errores'
-import { sesionCliente } from './sesion'
 
-// Rutas del cliente de una tienda. Su token ya dice a qué tienda pertenece:
-// no hace falta X-Tenant-ID. Ver docs/API_BACKEND.md, "Rutas del cliente".
+// Rutas del cliente de una tienda. Su sesión va en una cookie por tienda; la cabecera X-Tienda le dice
+// al backend cuál usar (se puede tener sesión en varias tiendas a la vez). Ver CookiesSesion en el backend.
 
 const instancias = new Map()
 const alExpirar = new Map()
 
-/** Lo registra TiendaPublicaContext: qué hacer cuando el token del cliente de esa tienda deja de valer. */
+/** Lo registra TiendaPublicaContext: qué hacer cuando la sesión del cliente de esa tienda deja de valer. */
 export function configurarAlExpirarSesionCliente(slug, funcion) {
   alExpirar.set(slug, funcion)
 }
 
-/** Una instancia de Axios por tienda, que envía el token del cliente de esa tienda. */
+/** Una instancia de Axios por tienda, que indica la tienda para que el backend use su cookie. */
 function api(slug) {
   if (!instancias.has(slug)) {
     const instancia = crearInstancia()
     instancia.interceptors.request.use((config) => {
-      const sesion = sesionCliente.obtener(slug)
-      if (sesion?.token) config.headers.Authorization = `Bearer ${sesion.token}`
+      config.headers['X-Tienda'] = slug
       return config
     })
     instancia.interceptors.response.use(
@@ -39,7 +37,7 @@ const base = (slug) => `/publico/tiendas/${encodeURIComponent(slug)}/clientes`
 
 // ---- Cuenta ----
 
-/** → { token, tipo, clienteId, tiendaId, tiendaSlug, nombre, correoElectronico } */
+/** → { clienteId, tiendaId, tiendaSlug, nombre, correoElectronico }. La sesión queda en una cookie. */
 export async function registrarCliente(slug, { nombre, correoElectronico, contrasena, telefono }) {
   const { data } = await apiPublica.post(`${base(slug)}/registro`, { nombre, correoElectronico, contrasena, telefono })
   return data
@@ -48,6 +46,11 @@ export async function registrarCliente(slug, { nombre, correoElectronico, contra
 export async function iniciarSesionCliente(slug, { correoElectronico, contrasena }) {
   const { data } = await apiPublica.post(`${base(slug)}/login`, { correoElectronico, contrasena })
   return data
+}
+
+/** Borra la cookie de la sesión del cliente en esta tienda. */
+export async function cerrarSesionCliente(slug) {
+  await apiPublica.post(`${base(slug)}/logout`)
 }
 
 // ---- Carrito en el servidor ----

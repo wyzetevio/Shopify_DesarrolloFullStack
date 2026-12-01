@@ -17,6 +17,10 @@ const MENSAJES_POR_ESTADO = {
   404: 'No se encontró lo que buscas.',
   409: 'La operación no se pudo completar.',
   500: 'Ocurrió un error en el servidor. Inténtalo más tarde.',
+  // Los da el proxy (Vercel o Vite) cuando el backend no responde, por ejemplo mientras Render despierta.
+  502: 'No se pudo conectar con el servidor. Espera un momento y vuelve a intentarlo.',
+  503: 'El servidor está iniciando. Espera un momento y vuelve a intentarlo.',
+  504: 'El servidor tardó demasiado en responder. Vuelve a intentarlo.',
 }
 
 export class ErrorApi extends Error {

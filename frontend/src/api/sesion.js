@@ -1,7 +1,8 @@
-// Guarda la sesión del propietario en el navegador.
-// La sesión del cliente de una tienda (otro token, una por slug) se agregará en la fase de checkout.
+// Preferencias que se guardan en el navegador: la tienda que se administra y el carrito sin sesión.
+// Las sesiones NO se guardan aquí: el backend las mantiene en cookies HttpOnly (ver CookiesSesion),
+// que JavaScript no puede leer.
 
-const CLAVE_PROPIETARIO = 'shopcloud.propietario'
+const CLAVE_PROPIETARIO_ANTIGUA = 'shopcloud.propietario'
 const CLAVE_TIENDA_ACTUAL = 'shopcloud.tiendaActual'
 
 // localStorage puede fallar (modo privado, almacenamiento bloqueado): la app sigue funcionando sin él.
@@ -26,30 +27,20 @@ function escribir(clave, valor) {
   }
 }
 
-/** { token, usuario: { id, nombre, correoElectronico, roles } } */
-export const sesionPropietario = {
-  obtener: () => leer(CLAVE_PROPIETARIO),
-  guardar: (sesion) => escribir(CLAVE_PROPIETARIO, sesion),
-  borrar: () => {
-    escribir(CLAVE_PROPIETARIO, null)
-    escribir(CLAVE_TIENDA_ACTUAL, null)
-  },
-}
-
 /** Id de la tienda que el propietario está administrando. Se envía en X-Tenant-ID. */
 export const tiendaActual = {
   obtener: () => leer(CLAVE_TIENDA_ACTUAL),
   guardar: (tiendaId) => escribir(CLAVE_TIENDA_ACTUAL, tiendaId),
+  borrar: () => escribir(CLAVE_TIENDA_ACTUAL, null),
 }
 
-/**
- * Sesión del cliente de una tienda: { token, cliente: { id, nombre, correoElectronico } }.
- * Es independiente de la del propietario: el mismo correo puede tener cuentas distintas en cada tienda.
- */
-export const sesionCliente = {
-  obtener: (slug) => leer(`shopcloud.cliente.${slug}`),
-  guardar: (slug, sesion) => escribir(`shopcloud.cliente.${slug}`, sesion),
-  borrar: (slug) => escribir(`shopcloud.cliente.${slug}`, null),
+// Versiones anteriores guardaban aquí los tokens de sesión: se borran si quedaron.
+try {
+  Object.keys(localStorage)
+    .filter((clave) => clave === CLAVE_PROPIETARIO_ANTIGUA || clave.startsWith('shopcloud.cliente.'))
+    .forEach((clave) => localStorage.removeItem(clave))
+} catch {
+  // Sin almacenamiento no hay nada que borrar.
 }
 
 /**

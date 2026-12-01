@@ -2,6 +2,7 @@ package com.shopcloud.security.jwt;
 
 import com.shopcloud.cliente.repository.ClienteRepository;
 import com.shopcloud.security.ClientePrincipal;
+import com.shopcloud.security.CookiesSesion;
 import com.shopcloud.security.UsuarioPrincipal;
 import com.shopcloud.usuario.repository.UsuarioRepository;
 import io.jsonwebtoken.Claims;
@@ -33,12 +34,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
 
+        // Cabecera Authorization (Swagger, pruebas) o, si no viene, la cookie HttpOnly de la sesión.
         String authHeader = request.getHeader("Authorization");
+        String token = authHeader != null && authHeader.startsWith("Bearer ")
+                ? authHeader.substring(7)
+                : CookiesSesion.tokenDe(request).orElse(null);
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")
-                && SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
-                autenticar(authHeader.substring(7), request);
+                autenticar(token, request);
             } catch (Exception ignored) {
                 // Un JWT inválido no autentica: Spring Security decide si la ruta es pública.
             }

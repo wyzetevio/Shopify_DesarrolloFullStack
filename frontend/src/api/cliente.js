@@ -1,12 +1,13 @@
 import axios from 'axios'
 import { ErrorApi, normalizarError } from './errores'
-import { sesionPropietario, tiendaActual } from './sesion'
+import { tiendaActual } from './sesion'
 
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
-
-if (!/^https?:\/\//.test(API_URL)) {
-  console.error(`VITE_API_URL debe ser una URL completa (https://...). Valor actual: "${API_URL}"`)
-}
+/**
+ * La API se llama en el mismo dominio que el frontend (/api): en producción Vercel la reenvía a Render
+ * (vercel.json) y en desarrollo lo hace Vite (vite.config.js). Así las cookies de sesión son propias
+ * del sitio y el navegador las envía solo.
+ */
+export const API_BASE = '/api'
 
 /**
  * Si la URL de la API está mal, el hosting del frontend responde con su index.html.
@@ -24,7 +25,7 @@ function exigirJson(respuesta) {
 }
 
 export function crearInstancia() {
-  const instancia = axios.create({ baseURL: `${API_URL}/api` })
+  const instancia = axios.create({ baseURL: API_BASE })
   instancia.interceptors.response.use(exigirJson)
   return instancia
 }
@@ -42,13 +43,9 @@ export function configurarAlExpirarSesionPropietario(funcion) {
   alExpirarSesionPropietario = funcion
 }
 
-/** Rutas del propietario: envía su token y, si eligió una, la tienda actual. */
+/** Rutas del propietario: su sesión va en la cookie; aquí se agrega la tienda actual, si eligió una. */
 export const apiPropietario = crearInstancia()
 apiPropietario.interceptors.request.use((config) => {
-  const sesion = sesionPropietario.obtener()
-  if (sesion?.token) {
-    config.headers.Authorization = `Bearer ${sesion.token}`
-  }
   // El backend solo la lee en las rutas de una tienda (productos, categorías, pedidos...)
   // y la ignora en /auth, /tiendas y /usuarios, así que se puede enviar siempre.
   const tiendaId = tiendaActual.obtener()
