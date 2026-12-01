@@ -16,6 +16,7 @@ import { useTiendas } from '../../../context/TiendaContext'
 import { useDatos } from '../../../hooks/useDatos'
 import { usePlanTienda } from '../../../hooks/usePlanTienda'
 import { vaciosANull } from '../../../utils/tienda'
+import { useAvisos } from '../../../context/AvisosContext'
 
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es')
 
@@ -25,6 +26,7 @@ function FormularioCategoria({ inicial, textoBoton, onGuardar, onCancelar }) {
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
 
   function cambiar(evento) {
     setDatos({ ...datos, [evento.target.name]: evento.target.value })
@@ -37,6 +39,7 @@ function FormularioCategoria({ inicial, textoBoton, onGuardar, onCancelar }) {
     setMensaje('')
     try {
       await onGuardar(vaciosANull(datos))
+      avisar(inicial ? 'Categoría actualizada.' : 'Categoría creada.')
       if (!inicial) setDatos({ nombre: '', descripcion: '' })
     } catch (error) {
       setErrores(error.errores ?? {})

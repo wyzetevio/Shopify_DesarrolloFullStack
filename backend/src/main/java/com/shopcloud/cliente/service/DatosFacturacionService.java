@@ -188,6 +188,10 @@ public class DatosFacturacionService {
         if (DatosFacturacion.TIPO_RUC.equals(tipo) && !numero.matches("\\d{11}")) {
             throw new IllegalArgumentException("El RUC debe tener 11 dígitos");
         }
+        // Prefijos que emite SUNAT: 10 (persona natural), 15, 16, 17 y 20 (empresas y otros).
+        if (DatosFacturacion.TIPO_RUC.equals(tipo) && !numero.matches("(10|15|16|17|20)\\d{9}")) {
+            throw new IllegalArgumentException("El RUC debe empezar con 10, 15, 16, 17 o 20");
+        }
     }
 
     private DatosFacturacionDTO convertirDTO(DatosFacturacion datos) {

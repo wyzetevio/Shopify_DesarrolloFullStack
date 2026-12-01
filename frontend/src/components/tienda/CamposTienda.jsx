@@ -1,5 +1,7 @@
 import { COLOR_POR_DEFECTO } from '../../utils/tienda'
 import Campo from '../ui/Campo'
+import CampoImagen from '../ui/CampoImagen'
+import CampoTelefono from '../ui/CampoTelefono'
 
 function Seccion({ titulo, descripcion, children }) {
   return (
@@ -17,11 +19,12 @@ function Seccion({ titulo, descripcion, children }) {
  * Campos del formulario. `datos` usa los mismos nombres que los DTO del backend,
  * así los errores de validación (`errores.nombre`, `errores.correoContacto`...) caen en su campo.
  */
-export default function CamposTienda({ datos, errores, onChange, deshabilitado = false, despuesDelNombre }) {
+export default function CamposTienda({ datos, errores, onChange, onBlur, deshabilitado = false, despuesDelNombre }) {
   const props = (nombre) => ({
     name: nombre,
     value: datos[nombre],
     onChange,
+    onBlur,
     error: errores[nombre],
     disabled: deshabilitado,
   })
@@ -34,9 +37,9 @@ export default function CamposTienda({ datos, errores, onChange, deshabilitado =
         <Campo etiqueta="Descripción" multilinea {...props('descripcion')} />
       </Seccion>
 
-      <Seccion titulo="Apariencia" descripcion="Pega la URL de una imagen publicada en internet.">
-        <Campo etiqueta="URL del logo" type="url" maxLength={500} placeholder="https://..." {...props('urlLogo')} />
-        <Campo etiqueta="URL del banner" type="url" maxLength={500} placeholder="https://..." {...props('urlBanner')} />
+      <Seccion titulo="Apariencia" descripcion="Sube una imagen desde tu computadora o pega su URL.">
+        <CampoImagen etiqueta="Logo" {...props('urlLogo')} />
+        <CampoImagen etiqueta="Banner" ancha {...props('urlBanner')} />
         <div>
           <label htmlFor="colorPrimario" className="mb-1 block text-sm font-medium text-slate-700">
             Color principal
@@ -58,8 +61,15 @@ export default function CamposTienda({ datos, errores, onChange, deshabilitado =
       </Seccion>
 
       <Seccion titulo="Contacto" descripcion="Opcional. Se muestra en tu tienda.">
-        <Campo etiqueta="Correo de contacto" type="email" maxLength={150} {...props('correoContacto')} />
-        <Campo etiqueta="Teléfono de contacto" type="tel" maxLength={30} {...props('telefonoContacto')} />
+        <Campo
+          etiqueta="Correo de contacto"
+          type="email"
+          autoComplete="email"
+          placeholder="ventas@mitienda.com"
+          maxLength={150}
+          {...props('correoContacto')}
+        />
+        <CampoTelefono etiqueta="Teléfono de contacto" {...props('telefonoContacto')} />
       </Seccion>
     </>
   )

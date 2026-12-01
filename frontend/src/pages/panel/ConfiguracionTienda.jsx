@@ -5,11 +5,14 @@ import CamposTienda from '../../components/tienda/CamposTienda'
 import Alerta from '../../components/ui/Alerta'
 import Boton from '../../components/ui/Boton'
 import { useTiendas } from '../../context/TiendaContext'
-import { datosInicialesTienda, vaciosANull } from '../../utils/tienda'
+import { useValidacion } from '../../hooks/useValidacion'
+import { datosInicialesTienda, ESQUEMA_TIENDA, vaciosANull } from '../../utils/tienda'
+import { useAvisos } from '../../context/AvisosContext'
 
 function FormularioDatos({ tienda, onGuardada }) {
   const [datos, setDatos] = useState(() => datosInicialesTienda(tienda))
-  const [errores, setErrores] = useState({})
+  const avisar = useAvisos()
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA_TIENDA)
   const [aviso, setAviso] = useState({ tipo: 'error', texto: '' })
   const [enviando, setEnviando] = useState(false)
 
@@ -17,17 +20,24 @@ function FormularioDatos({ tienda, onGuardada }) {
   const bloqueada = !tienda.administrable
 
   function cambiar(evento) {
-    setDatos({ ...datos, [evento.target.name]: evento.target.value })
+    const nuevos = { ...datos, [evento.target.name]: evento.target.value }
+    setDatos(nuevos)
+    revisarSiHayError(evento.target.name, nuevos)
   }
+
+  const alSalir = (evento) => revisar(evento.target.name, datos)
 
   async function enviar(evento) {
     evento.preventDefault()
+    if (!revisarTodo(datos)) {
+      setAviso({ tipo: 'error', texto: 'Revisa los campos marcados.' })
+      return
+    }
     setEnviando(true)
-    setErrores({})
     setAviso({ tipo: 'error', texto: '' })
     try {
       onGuardada(await actualizarTienda(tienda.id, vaciosANull(datos)))
-      setAviso({ tipo: 'exito', texto: 'Cambios guardados.' })
+      avisar('Cambios guardados.')
     } catch (error) {
       setErrores(error.errores ?? {})
       setAviso({
@@ -42,7 +52,7 @@ function FormularioDatos({ tienda, onGuardada }) {
   return (
     <form onSubmit={enviar} noValidate className="space-y-6">
       <Alerta tipo={aviso.tipo}>{aviso.texto}</Alerta>
-      <CamposTienda datos={datos} errores={errores} onChange={cambiar} deshabilitado={bloqueada} />
+      <CamposTienda datos={datos} errores={errores} onChange={cambiar} onBlur={alSalir} deshabilitado={bloqueada} />
       <div className="flex justify-end border-t border-slate-200 pt-6">
         <Boton type="submit" cargando={enviando} disabled={bloqueada}>
           Guardar cambios

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { iniciarSesion, obtenerUsuarioActual, registrarse } from '../api/auth'
+import { iniciarSesion, obtenerUsuarioActual, registrarse, verificarCodigo } from '../api/auth'
 import { configurarAlExpirarSesionPropietario } from '../api/cliente'
 import { sesionPropietario } from '../api/sesion'
 
@@ -56,27 +56,46 @@ export function AuthProvider({ children }) {
     }
   }, [tokenGuardado])
 
-  const entrar = useCallback(async (credenciales) => {
-    const nueva = sesionDesdeRespuesta(await iniciarSesion(credenciales))
+  const guardarSesion = useCallback((respuesta) => {
+    const nueva = sesionDesdeRespuesta(respuesta)
     sesionPropietario.guardar(nueva)
     setSesion(nueva)
   }, [])
 
-  const crearCuenta = useCallback(async (datos) => {
-    const nueva = sesionDesdeRespuesta(await registrarse(datos))
-    sesionPropietario.guardar(nueva)
-    setSesion(nueva)
-  }, [])
+  /**
+   * Primer paso del login. Si el backend pide el código del correo, devuelve
+   * { requiereCodigo: true, desafioId, correoEnmascarado } y la sesión aún no se inicia.
+   */
+  const siNoPideCodigo = useCallback(
+    (respuesta) => {
+      if (respuesta.requiereCodigo) return respuesta
+      guardarSesion(respuesta)
+      return { requiereCodigo: false }
+    },
+    [guardarSesion],
+  )
+
+  const entrar = useCallback(async (credenciales) => siNoPideCodigo(await iniciarSesion(credenciales)), [siNoPideCodigo])
+
+  /** Igual que `entrar`: si pide el código, la cuenta todavía no existe. */
+  const crearCuenta = useCallback(async (datos) => siNoPideCodigo(await registrarse(datos)), [siNoPideCodigo])
+
+  /** Segundo paso (motivo 'login' o 'registro'): con el código correcto se inicia la sesión. */
+  const confirmarCodigo = useCallback(
+    async (motivo, desafioId, codigo) => guardarSesion(await verificarCodigo(motivo, { desafioId, codigo })),
+    [guardarSesion],
+  )
 
   const valor = useMemo(
     () => ({
       usuario: sesion?.usuario ?? null,
       autenticado: Boolean(sesion?.token),
       entrar,
+      confirmarCodigo,
       crearCuenta,
       cerrarSesion,
     }),
-    [sesion, entrar, crearCuenta, cerrarSesion],
+    [sesion, entrar, confirmarCodigo, crearCuenta, cerrarSesion],
   )
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>

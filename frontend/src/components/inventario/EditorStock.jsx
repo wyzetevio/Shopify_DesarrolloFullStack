@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Boton from '../ui/Boton'
+import { hayErrores, numero, obligatorio, validar } from '../../utils/validacion'
+import { useAvisos } from '../../context/AvisosContext'
 
 const entrada =
   'w-24 rounded-lg border bg-white px-2 py-1.5 text-right text-sm tabular-nums outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500'
@@ -14,20 +16,30 @@ export default function EditorStock({ registro, onGuardar, puedeEditar, etiqueta
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
 
   const sinCambios =
     registro && cantidad === String(registro.cantidad) && minima === String(registro.cantidadMinima)
 
   async function guardar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrores({})
     setMensaje('')
+    const invalidos = validar(
+      { cantidad, cantidadMinima: minima },
+      {
+        cantidad: [obligatorio('la cantidad'), numero({ min: 0, entero: true })],
+        cantidadMinima: [obligatorio('la cantidad mínima'), numero({ min: 0, entero: true })],
+      },
+    )
+    setErrores(invalidos)
+    if (hayErrores(invalidos)) return
+    setEnviando(true)
     try {
       await onGuardar({
         cantidad: cantidad === '' ? null : Number(cantidad),
         cantidadMinima: minima === '' ? null : Number(minima),
       })
+      avisar('Stock guardado.')
     } catch (e) {
       setErrores(e.errores ?? {})
       setMensaje(Object.keys(e.errores ?? {}).length > 0 ? '' : e.message)

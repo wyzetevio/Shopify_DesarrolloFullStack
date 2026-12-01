@@ -41,6 +41,7 @@
    | `DATABASE_URL_UNPOOLED` | cópiala de `.env.local` tal cual (`postgresql://…`). El backend la traduce a JDBC solo |
    | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION` | de `.env.local`: Neon Object Storage (bucket `uploads`) |
    | `JWT_SECRET` | la genera Render. Si la pones tú: Base64 de al menos 32 bytes (`openssl rand -base64 48`) |
+   | `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY` | envío del código de verificación por correo (pasos en [correo.md](correo.md)). Sin ellas el código solo aparece en el log |
    | `CORS_ALLOWED_ORIGINS` | de momento `http://localhost:5173`; en el paso 4 pones la URL de Vercel |
 
 4. Espera a que termine el build (la primera vez tarda unos minutos). Tendrás una URL como `https://shopcloud-backend.onrender.com`.
