@@ -1,3 +1,6 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/:ruta*", "destination": "https://shopify-desarrollofullstack.onrender.com/api/:ruta*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

@@ -100,7 +100,7 @@ frontend/src/
     cliente.js        instancias de Axios: apiPublica y apiPropietario
     clienteTienda.js  instancia por tienda para el cliente (token del cliente)
     errores.js        convierte las respuestas de error en ErrorApi
-    sesion.js         lo que se guarda en localStorage (sesiones, tienda activa, carrito)
+    sesion.js         lo que se guarda en localStorage (tienda activa, carrito)
   context/      estado global: AuthContext (propietario), TiendaContext (tiendas y tienda activa),
                 TiendaPublicaContext (tienda visitada, cliente y carrito)
   hooks/        useDatos (cargar datos de la API) y usePlanTienda (límites del plan actual)
@@ -138,13 +138,26 @@ Todas las respuestas de error (`application/problem+json`) se convierten en un `
 
 Los formularios muestran `errores.campo` debajo de cada input. Por eso **los nombres de los campos del formulario son los mismos que los de los DTO**.
 
+### Sesiones: cookies HttpOnly
+
+Los tokens **no** se guardan en el navegador al alcance de JavaScript. Al iniciar sesión, el backend
+responde con una cookie `HttpOnly; Secure; SameSite=Lax; Path=/api` y el navegador la envía sola:
+
+| Cookie | Sesión |
+|---|---|
+| `sc_propietario` | Propietario |
+| `sc_cliente_{slug}` | Cliente en esa tienda (las peticiones del cliente llevan la cabecera `X-Tienda: {slug}` para elegirla) |
+
+Para que sean cookies del propio sitio, la API se llama en el mismo dominio (`/api`): en desarrollo
+la reenvía Vite (`vite.config.js`) y en producción Vercel (`vercel.json`). Al abrir la app,
+`AuthContext` pregunta a `/api/auth/me` (y `TiendaPublicaContext` a `/api/mi-cuenta/perfil`) si hay sesión.
+Cerrar sesión llama a `/api/auth/logout` o `/api/publico/tiendas/{slug}/clientes/logout`, que borran la cookie.
+
 ### Qué se guarda en el navegador (localStorage)
 
 | Clave | Contenido |
 |---|---|
-| `shopcloud.propietario` | Token y datos del propietario |
 | `shopcloud.tiendaActual` | Id de la tienda activa (la de `X-Tenant-ID`) |
-| `shopcloud.cliente.{slug}` | Token y datos del cliente en esa tienda |
 | `shopcloud.carrito.{slug}` | Carrito del visitante antes de iniciar sesión |
 
 ### Cargar datos: `useDatos`

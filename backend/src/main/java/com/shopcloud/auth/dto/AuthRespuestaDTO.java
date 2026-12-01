@@ -8,7 +8,7 @@ import java.util.List;
 
 /** Respuesta del login y del registro. */
 @Getter
-@Builder
+@Builder(toBuilder = true)
 @AllArgsConstructor
 public class AuthRespuestaDTO {
 

@@ -2,16 +2,18 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   agregarAlCarrito,
   cambiarCantidadEnCarrito,
+  cerrarSesionCliente,
   configurarAlExpirarSesionCliente,
   iniciarSesionCliente,
   obtenerCarrito,
+  obtenerPerfil,
   quitarDelCarrito,
   registrarCliente,
   sincronizarCarrito,
   vaciarCarrito,
 } from '../api/clienteTienda'
 import { obtenerTiendaPublica } from '../api/publico'
-import { carritoLocal, sesionCliente } from '../api/sesion'
+import { carritoLocal } from '../api/sesion'
 import { useDatos } from '../hooks/useDatos'
 
 const TiendaPublicaContext = createContext(null)
@@ -41,8 +43,11 @@ export function TiendaPublicaProvider({ slug, children }) {
   const cargarTienda = useCallback(() => obtenerTiendaPublica(slug), [slug])
   const { datos: tienda, cargando, error } = useDatos(cargarTienda)
 
-  const [sesion, setSesion] = useState(() => sesionCliente.obtener(slug))
-  const conSesion = Boolean(sesion?.token)
+  // La sesión del cliente es una cookie HttpOnly de esta tienda: al entrar se pregunta al backend
+  // por el perfil para saber si hay sesión. `cliente` es { id, nombre, correoElectronico } o null.
+  const [cliente, setCliente] = useState(null)
+  const [verificando, setVerificando] = useState(true)
+  const conSesion = Boolean(cliente)
 
   const [enNavegador, setEnNavegador] = useState(() => carritoLocal.obtener(slug))
   useEffect(() => {
@@ -53,17 +58,37 @@ export function TiendaPublicaProvider({ slug, children }) {
   /** Avisos del backend al sincronizar (productos que ya no existen, cantidades ajustadas al stock). */
   const [advertencias, setAdvertencias] = useState([])
 
-  const salir = useCallback(() => {
-    sesionCliente.borrar(slug)
-    setSesion(null)
+  /** Olvida la sesión en la app, sin llamar al backend (la cookie ya no vale). */
+  const olvidar = useCallback(() => {
+    setCliente(null)
     setEnServidor(null)
     setAdvertencias([])
-  }, [slug])
+  }, [])
 
-  // Si el token del cliente vence (401), se cierra su sesión en esta tienda.
+  /** Cierra la sesión: el backend borra la cookie de esta tienda. */
+  const salir = useCallback(() => {
+    olvidar()
+    cerrarSesionCliente(slug).catch(() => {
+      // Si falla, la cookie vence sola; la app ya no muestra la sesión.
+    })
+  }, [slug, olvidar])
+
+  // Si la sesión del cliente vence (401), se olvida en esta tienda.
   useEffect(() => {
-    configurarAlExpirarSesionCliente(slug, salir)
-  }, [slug, salir])
+    configurarAlExpirarSesionCliente(slug, olvidar)
+  }, [slug, olvidar])
+
+  // Al abrir la tienda: ¿hay una cookie de sesión válida?
+  useEffect(() => {
+    let vigente = true
+    obtenerPerfil(slug)
+      .then((p) => vigente && setCliente({ id: p.id, nombre: p.nombre, correoElectronico: p.correoElectronico }))
+      .catch(() => vigente && setCliente(null))
+      .finally(() => vigente && setVerificando(false))
+    return () => {
+      vigente = false
+    }
+  }, [slug])
 
   // Con sesión, el carrito se lee del backend.
   useEffect(() => {
@@ -80,11 +105,7 @@ export function TiendaPublicaProvider({ slug, children }) {
   /** Guarda la sesión y lleva al backend lo que había en el carrito del navegador. */
   const comenzarSesion = useCallback(
     async (respuesta) => {
-      const nueva = {
-        token: respuesta.token,
-        cliente: { id: respuesta.clienteId, nombre: respuesta.nombre, correoElectronico: respuesta.correoElectronico },
-      }
-      sesionCliente.guardar(slug, nueva)
+      const nuevo = { id: respuesta.clienteId, nombre: respuesta.nombre, correoElectronico: respuesta.correoElectronico }
       try {
         const carrito = await sincronizarCarrito(slug, enNavegador)
         setEnServidor(carrito)
@@ -93,7 +114,7 @@ export function TiendaPublicaProvider({ slug, children }) {
       } catch {
         setAdvertencias(['No se pudo recuperar el carrito que tenías antes de iniciar sesión.'])
       }
-      setSesion(nueva)
+      setCliente(nuevo)
     },
     [slug, enNavegador],
   )
@@ -102,18 +123,10 @@ export function TiendaPublicaProvider({ slug, children }) {
     async (credenciales) => comenzarSesion(await iniciarSesionCliente(slug, credenciales)),
     [slug, comenzarSesion],
   )
-  /** Tras editar el perfil: actualiza el nombre guardado en la sesión (lo muestra la cabecera). */
-  const actualizarCliente = useCallback(
-    (cambios) => {
-      setSesion((actual) => {
-        if (!actual) return actual
-        const nueva = { ...actual, cliente: { ...actual.cliente, ...cambios } }
-        sesionCliente.guardar(slug, nueva)
-        return nueva
-      })
-    },
-    [slug],
-  )
+  /** Tras editar el perfil: actualiza el nombre que muestra la cabecera. */
+  const actualizarCliente = useCallback((cambios) => {
+    setCliente((actual) => (actual ? { ...actual, ...cambios } : actual))
+  }, [])
 
   const crearCuenta = useCallback(
     async (datos) => comenzarSesion(await registrarCliente(slug, datos)),
@@ -182,9 +195,10 @@ export function TiendaPublicaProvider({ slug, children }) {
     () => ({
       slug,
       tienda,
-      cargando,
+      // También se espera a saber si hay sesión: así las páginas de la cuenta no mandan al login antes de tiempo.
+      cargando: cargando || verificando,
       error,
-      cliente: sesion?.cliente ?? null,
+      cliente,
       entrar,
       crearCuenta,
       salir,
@@ -202,7 +216,7 @@ export function TiendaPublicaProvider({ slug, children }) {
       vaciar,
       recargarCarrito,
     }),
-    [slug, tienda, cargando, error, sesion, entrar, crearCuenta, salir, actualizarCliente, carrito, advertencias, agregar, cambiarCantidad, quitar, vaciar, recargarCarrito],
+    [slug, tienda, cargando, verificando, error, cliente, entrar, crearCuenta, salir, actualizarCliente, carrito, advertencias, agregar, cambiarCantidad, quitar, vaciar, recargarCarrito],
   )
 
   return <TiendaPublicaContext.Provider value={valor}>{children}</TiendaPublicaContext.Provider>

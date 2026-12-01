@@ -15,7 +15,7 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-El puerto 5173 es fijo: el CORS del backend solo acepta ese origen. Si el backend corre en otra URL, copia `.env.example` como `.env.local` y cambia `VITE_API_URL`.
+La app llama a `/api` en su mismo dominio y Vite lo reenvía al backend (`vite.config.js`), así las cookies de sesión funcionan igual que en producción. Si el backend corre en otra URL, arranca con `BACKEND_URL`, por ejemplo `$env:BACKEND_URL='http://localhost:9090'; npm run dev`.
 
 | Comando | Uso |
 |---|---|
@@ -39,7 +39,7 @@ src/
     cliente.js        apiPublica y apiPropietario (token y X-Tenant-ID)
     clienteTienda.js  rutas del cliente de una tienda (su propio token)
     errores.js        convierte las respuestas problem+json en ErrorApi
-    sesion.js         sesiones, tienda activa y carrito en localStorage
+    sesion.js         tienda activa y carrito en localStorage
   context/      AuthContext, TiendaContext y TiendaPublicaContext
   hooks/        useDatos (cargar datos) y usePlanTienda (límites del plan)
   layouts/      PublicoLayout, PanelLayout y TiendaPublicaLayout

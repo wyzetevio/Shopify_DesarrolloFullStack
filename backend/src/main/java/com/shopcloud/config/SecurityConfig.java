@@ -64,7 +64,8 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/registro/verificar",
                                 "/api/auth/login/verificar",
-                                "/api/auth/codigo/reenviar"
+                                "/api/auth/codigo/reenviar",
+                                "/api/auth/logout"
                         ).permitAll()
                         .requestMatchers("/api/publico/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/planes/**").permitAll()

@@ -6,9 +6,12 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    // El CORS del backend solo admite http://localhost:5173
-    // (app.cors.allowed-origin). Si el puerto está ocupado, falla en vez de usar otro.
     port: 5173,
     strictPort: true,
+    // La app llama a /api en su mismo dominio; Vite lo reenvía al backend, como Vercel en producción
+    // (vercel.json). Así las cookies de sesión funcionan igual en local que desplegado.
+    proxy: {
+      '/api': { target: process.env.BACKEND_URL ?? 'http://localhost:8080', changeOrigin: true },
+    },
   },
 })
