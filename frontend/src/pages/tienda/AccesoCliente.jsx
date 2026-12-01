@@ -3,6 +3,10 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import Alerta from '../../components/ui/Alerta'
 import Campo from '../../components/ui/Campo'
 import { useTiendaPublica } from '../../context/TiendaPublicaContext'
+import FuerzaContrasena from '../../components/ui/FuerzaContrasena'
+import { useValidacion } from '../../hooks/useValidacion'
+import CampoTelefono from '../../components/ui/CampoTelefono'
+import { correo, maximo, minimo, obligatorio, soloLetras, telefono } from '../../utils/validacion'
 
 // Páginas a las que se puede volver después de ingresar (?volver=checkout).
 const DESTINOS = ['checkout', 'carrito', 'cuenta', 'cuenta/pedidos']
@@ -11,6 +15,18 @@ const DESTINOS = ['checkout', 'carrito', 'cuenta', 'cuenta/pedidos']
  * Ingreso y registro del cliente en una tienda. La cuenta es solo de esta tienda:
  * el mismo correo puede tener otra cuenta, independiente, en otra tienda.
  */
+const ESQUEMA_REGISTRO = {
+  nombre: [obligatorio('tu nombre completo'), soloLetras, maximo(150)],
+  correoElectronico: [obligatorio('tu correo electrónico'), correo, maximo(150)],
+  contrasena: [obligatorio('una contraseña'), minimo(8), maximo(100)],
+  telefono: [telefono, maximo(30)],
+}
+
+const ESQUEMA_INGRESO = {
+  correoElectronico: [obligatorio('tu correo electrónico'), correo],
+  contrasena: [obligatorio('tu contraseña')],
+}
+
 export default function AccesoCliente({ modo }) {
   const esRegistro = modo === 'registro'
   const { slug, tienda, cliente, entrar, crearCuenta } = useTiendaPublica()
@@ -22,7 +38,7 @@ export default function AccesoCliente({ modo }) {
   const sufijo = volver ? `?volver=${volver}` : ''
 
   const [datos, setDatos] = useState({ nombre: '', correoElectronico: '', contrasena: '', telefono: '' })
-  const [errores, setErrores] = useState({})
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(esRegistro ? ESQUEMA_REGISTRO : ESQUEMA_INGRESO)
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -31,19 +47,24 @@ export default function AccesoCliente({ modo }) {
   }
 
   function cambiar(evento) {
-    setDatos({ ...datos, [evento.target.name]: evento.target.value })
+    const nuevos = { ...datos, [evento.target.name]: evento.target.value }
+    setDatos(nuevos)
+    revisarSiHayError(evento.target.name, nuevos)
   }
+
+  const alSalir = (evento) => revisar(evento.target.name, datos)
 
   async function enviar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrores({})
     setMensaje('')
+    if (!revisarTodo(datos)) return
+    setEnviando(true)
+    const correoLimpio = datos.correoElectronico.trim()
     try {
       if (esRegistro) {
-        await crearCuenta({ ...datos, telefono: datos.telefono.trim() || null })
+        await crearCuenta({ ...datos, nombre: datos.nombre.trim(), correoElectronico: correoLimpio, telefono: datos.telefono.trim() || null })
       } else {
-        await entrar({ correoElectronico: datos.correoElectronico, contrasena: datos.contrasena })
+        await entrar({ correoElectronico: correoLimpio, contrasena: datos.contrasena })
       }
       navegar(destino, { replace: true })
     } catch (e) {
@@ -79,6 +100,7 @@ export default function AccesoCliente({ modo }) {
             maxLength={150}
             value={datos.nombre}
             onChange={cambiar}
+            onBlur={alSalir}
             error={errores.nombre}
           />
         )}
@@ -91,6 +113,7 @@ export default function AccesoCliente({ modo }) {
           maxLength={150}
           value={datos.correoElectronico}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.correoElectronico}
         />
         <Campo
@@ -103,18 +126,18 @@ export default function AccesoCliente({ modo }) {
           maxLength={100}
           value={datos.contrasena}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.contrasena}
           ayuda={esRegistro ? 'Mínimo 8 caracteres.' : undefined}
         />
+        {esRegistro && <FuerzaContrasena contrasena={datos.contrasena} />}
         {esRegistro && (
-          <Campo
+          <CampoTelefono
             etiqueta="Teléfono (opcional)"
             name="telefono"
-            type="tel"
-            autoComplete="tel"
-            maxLength={30}
             value={datos.telefono}
             onChange={cambiar}
+            onBlur={alSalir}
             error={errores.telefono}
           />
         )}

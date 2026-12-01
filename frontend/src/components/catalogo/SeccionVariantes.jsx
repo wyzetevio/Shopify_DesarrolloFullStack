@@ -6,28 +6,43 @@ import Alerta from '../ui/Alerta'
 import Boton from '../ui/Boton'
 import BotonConfirmar from '../ui/BotonConfirmar'
 import Campo from '../ui/Campo'
+import { maximo, numero, obligatorio } from '../../utils/validacion'
+import { useAvisos } from '../../context/AvisosContext'
+import { useValidacion } from '../../hooks/useValidacion'
 
 const VACIO = { nombre: '', sku: '', precio: '' }
+
+const ESQUEMA_VARIANTE = {
+  nombre: [obligatorio('el nombre de la variante'), maximo(100)],
+  sku: [maximo(100)],
+  precio: [numero({ min: 0 })],
+}
 
 function FormularioVariante({ inicial, precioProducto, textoBoton, onGuardar, onCancelar }) {
   const [datos, setDatos] = useState(
     inicial ? { nombre: inicial.nombre, sku: inicial.sku ?? '', precio: inicial.precio != null ? String(inicial.precio) : '' } : VACIO,
   )
-  const [errores, setErrores] = useState({})
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA_VARIANTE)
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
 
   function cambiar(evento) {
-    setDatos({ ...datos, [evento.target.name]: evento.target.value })
+    const nuevos = { ...datos, [evento.target.name]: evento.target.value }
+    setDatos(nuevos)
+    revisarSiHayError(evento.target.name, nuevos)
   }
+
+  const alSalir = (evento) => revisar(evento.target.name, datos)
 
   async function enviar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrores({})
     setMensaje('')
+    if (!revisarTodo(datos)) return
+    setEnviando(true)
     try {
       await onGuardar(vaciosANull(datos))
+      avisar(inicial ? 'Variante actualizada.' : 'Variante agregada.')
       if (!inicial) setDatos(VACIO)
     } catch (e) {
       setErrores(e.errores ?? {})
@@ -49,9 +64,10 @@ function FormularioVariante({ inicial, precioProducto, textoBoton, onGuardar, on
           maxLength={100}
           value={datos.nombre}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.nombre}
         />
-        <Campo etiqueta="SKU (opcional)" name="sku" maxLength={100} value={datos.sku} onChange={cambiar} error={errores.sku} />
+        <Campo etiqueta="SKU (opcional)" name="sku" maxLength={100} value={datos.sku} onChange={cambiar} onBlur={alSalir} error={errores.sku} />
         <Campo
           etiqueta="Precio (opcional)"
           name="precio"
@@ -62,6 +78,7 @@ function FormularioVariante({ inicial, precioProducto, textoBoton, onGuardar, on
           placeholder={formatearSoles(precioProducto)}
           value={datos.precio}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.precio}
           ayuda="Vacío = precio del producto."
         />

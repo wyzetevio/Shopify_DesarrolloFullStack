@@ -18,6 +18,11 @@ import Campo from '../../components/ui/Campo'
 import { useTiendaPublica } from '../../context/TiendaPublicaContext'
 import { useDatos } from '../../hooks/useDatos'
 import { textoDireccion } from '../../utils/pedido'
+import { useValidacion } from '../../hooks/useValidacion'
+import { documentoIdentidad, maximo, obligatorio, soloLetras, telefono } from '../../utils/validacion'
+import { normalizarTelefono } from '../../utils/telefono'
+import CampoTelefono from '../../components/ui/CampoTelefono'
+import { useAvisos } from '../../context/AvisosContext'
 
 const botonTienda =
   'rounded-lg bg-(--tienda) px-4 py-2 text-sm font-medium text-(--tienda-texto) hover:brightness-95 disabled:opacity-60'
@@ -71,21 +76,27 @@ function Perfil({ slug }) {
   return <FormularioPerfil key={perfil.id} perfil={perfil} slug={slug} onGuardado={actualizarCliente} />
 }
 
+const ESQUEMA_PERFIL = {
+  nombre: [obligatorio('tu nombre'), soloLetras, maximo(150)],
+  telefono: [telefono, maximo(30)],
+}
+
 function FormularioPerfil({ perfil, slug, onGuardado }) {
-  const [datos, setDatos] = useState({ nombre: perfil.nombre, telefono: perfil.telefono ?? '' })
-  const [errores, setErrores] = useState({})
+  const [datos, setDatos] = useState({ nombre: perfil.nombre, telefono: normalizarTelefono(perfil.telefono) })
+  const avisar = useAvisos()
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA_PERFIL)
   const [aviso, setAviso] = useState({ tipo: 'error', texto: '' })
   const [enviando, setEnviando] = useState(false)
 
   async function enviar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrores({})
     setAviso({ tipo: 'error', texto: '' })
+    if (!revisarTodo(datos)) return
+    setEnviando(true)
     try {
-      const actualizado = await actualizarPerfil(slug, { nombre: datos.nombre, telefono: datos.telefono.trim() || null })
+      const actualizado = await actualizarPerfil(slug, { nombre: datos.nombre.trim(), telefono: datos.telefono.trim() || null })
       onGuardado({ nombre: actualizado.nombre })
-      setAviso({ tipo: 'exito', texto: 'Datos guardados.' })
+      avisar('Datos guardados.')
     } catch (e) {
       setErrores(e.errores ?? {})
       setAviso({ tipo: 'error', texto: Object.keys(e.errores ?? {}).length > 0 ? '' : e.message })
@@ -102,15 +113,24 @@ function FormularioPerfil({ perfil, slug, onGuardado }) {
           etiqueta="Nombre"
           maxLength={150}
           value={datos.nombre}
-          onChange={(e) => setDatos({ ...datos, nombre: e.target.value })}
+          onChange={(e) => {
+            const nuevos = { ...datos, nombre: e.target.value }
+            setDatos(nuevos)
+            revisarSiHayError('nombre', nuevos)
+          }}
+          onBlur={() => revisar('nombre', datos)}
           error={errores.nombre}
         />
-        <Campo
+        <CampoTelefono
           etiqueta="Teléfono"
-          type="tel"
-          maxLength={30}
+          name="telefono"
           value={datos.telefono}
-          onChange={(e) => setDatos({ ...datos, telefono: e.target.value })}
+          onChange={(e) => {
+            const nuevos = { ...datos, telefono: e.target.value }
+            setDatos(nuevos)
+            revisarSiHayError('telefono', nuevos)
+          }}
+          onBlur={() => revisar('telefono', datos)}
           error={errores.telefono}
         />
       </div>
@@ -213,14 +233,16 @@ function FormularioFacturacion({ inicial, onGuardar, onCancelar }) {
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
   const reglas = DOCUMENTOS[datos.tipoDocumento]
 
   async function enviar(evento) {
     evento.preventDefault()
     setMensaje('')
-    // Misma regla que el backend: DNI de 8 dígitos, RUC de 11.
-    if (!new RegExp(`^\\d{${reglas.digitos}}$`).test(datos.numeroDocumento)) {
-      setErrores({ numeroDocumento: `El ${datos.tipoDocumento} debe tener ${reglas.digitos} dígitos.` })
+    // Misma regla que el backend: DNI de 8 dígitos, RUC de 11 con prefijo válido.
+    const errorDocumento = documentoIdentidad(datos.tipoDocumento, datos.numeroDocumento)
+    if (errorDocumento) {
+      setErrores({ numeroDocumento: errorDocumento })
       return
     }
     setEnviando(true)
@@ -231,6 +253,7 @@ function FormularioFacturacion({ inicial, onGuardar, onCancelar }) {
         nombreRazonSocial: datos.nombreRazonSocial.trim(),
         direccionFiscal: datos.tipoDocumento === 'RUC' ? datos.direccionFiscal.trim() || null : null,
       })
+      avisar('Datos de facturación guardados.')
     } catch (e) {
       setErrores(e.errores ?? {})
       setMensaje(Object.keys(e.errores ?? {}).length > 0 ? '' : e.message)

@@ -1,14 +1,200 @@
 @import "tailwindcss";
 
+/* dark:... aplica cuando <html> tiene la clase "dark" (la pone el botón de tema). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Color de marca de ShopCloud: se usa como bg-marca-600, text-marca-700, etc. */
 @theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Siempre oscuro, también en modo oscuro: capas sobre fotos, fondos de diálogos, tarjeta destacada. */
+  --color-tinta: #0f172a;
+  /* Siempre blanco (puntos del carrusel sobre fotos), no cambia en modo oscuro. */
+  --color-blanco: #ffffff;
+
   --color-marca-50: var(--color-emerald-50);
   --color-marca-100: var(--color-emerald-100);
+  --color-marca-200: var(--color-emerald-200);
+  --color-marca-300: var(--color-emerald-300);
+  --color-marca-400: var(--color-emerald-400);
   --color-marca-500: var(--color-emerald-500);
   --color-marca-600: var(--color-emerald-600);
   --color-marca-700: var(--color-emerald-700);
+  --color-marca-800: var(--color-emerald-800);
+  --color-marca-900: var(--color-emerald-900);
+
+  --animate-aparecer: aparecer 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-flotar: flotar 6s ease-in-out infinite;
+
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes flotar {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   @apply bg-slate-50 text-slate-800 antialiased;
+}
+
+/* Cuadrícula tenue de fondo para secciones destacadas. */
+.fondo-cuadricula {
+  background-image:
+    linear-gradient(to right, rgb(15 23 42 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+}
+
+/* Texto con degradado de marca. */
+.texto-degradado {
+  @apply bg-linear-to-r from-marca-600 via-teal-500 to-sky-500 bg-clip-text text-transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Modo oscuro
+ * La app usa la escala slate como color neutro en todas partes, así que basta
+ * con invertirla. Las superficies blancas y los colores de estado (avisos,
+ * insignias) se ajustan aparte para que no queden como manchas claras.
+ * ------------------------------------------------------------------------- */
+.dark {
+  color-scheme: dark;
+  --superficie: #111a2b;
+
+  --color-slate-50: #0b1220;
+  --color-slate-100: #172133;
+  --color-slate-200: #223047;
+  --color-slate-300: #334560;
+  --color-slate-400: #6b7c96;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #b4c0d0;
+  --color-slate-700: #d1d9e4;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-slate-950: #f8fafc;
+}
+
+/* En la capa de utilidades y con :where() (especificidad baja), así hover:, focus: y dark: siguen ganando. */
+@layer utilities {
+  :where(.dark) .bg-white {
+    background-color: var(--superficie);
+  }
+  :where(.dark) .bg-white\/95,
+  :where(.dark) .bg-white\/90 {
+    background-color: color-mix(in oklab, var(--superficie) 92%, transparent);
+  }
+  :where(.dark) .bg-white\/80,
+  :where(.dark) .bg-white\/75,
+  :where(.dark) .bg-white\/70 {
+    background-color: color-mix(in oklab, var(--superficie) 80%, transparent);
+  }
+  :where(.dark) .bg-white\/60 {
+    background-color: color-mix(in oklab, var(--superficie) 65%, transparent);
+  }
+  :where(.dark) .border-white\/60 {
+    border-color: rgb(255 255 255 / 0.08);
+  }
+
+  /* Texto de marca: el verde oscuro no se lee sobre fondo oscuro. */
+  :where(.dark) .text-marca-700,
+  :where(.dark) .text-marca-600 {
+    color: var(--color-emerald-400);
+  }
+  :where(.dark) .bg-marca-50,
+  :where(.dark) .from-marca-50 {
+    background-color: rgb(16 185 129 / 0.12);
+    --tw-gradient-from: rgb(16 185 129 / 0.12);
+  }
+  :where(.dark) .bg-marca-100 {
+    background-color: rgb(16 185 129 / 0.2);
+  }
+  :where(.dark) .border-marca-100,
+  :where(.dark) .border-marca-200,
+  :where(.dark) .ring-marca-100 {
+    border-color: rgb(16 185 129 / 0.3);
+    --tw-ring-color: rgb(16 185 129 / 0.25);
+  }
+
+  /* Colores de estado: fondo translúcido y texto claro. */
+  :where(.dark) .bg-red-50 {
+    background-color: rgb(239 68 68 / 0.12);
+  }
+  :where(.dark) .border-red-200 {
+    border-color: rgb(239 68 68 / 0.35);
+  }
+  :where(.dark) .text-red-600,
+  :where(.dark) .text-red-700,
+  :where(.dark) .text-red-800 {
+    color: var(--color-red-400);
+  }
+  :where(.dark) .bg-amber-50 {
+    background-color: rgb(245 158 11 / 0.12);
+  }
+  :where(.dark) .border-amber-200,
+  :where(.dark) .border-amber-300 {
+    border-color: rgb(245 158 11 / 0.35);
+  }
+  :where(.dark) .text-amber-700,
+  :where(.dark) .text-amber-800,
+  :where(.dark) .text-amber-900 {
+    color: var(--color-amber-300);
+  }
+  :where(.dark) .bg-sky-50 {
+    background-color: rgb(14 165 233 / 0.12);
+  }
+  :where(.dark) .border-sky-200,
+  :where(.dark) .border-sky-300 {
+    border-color: rgb(14 165 233 / 0.35);
+  }
+  :where(.dark) .text-sky-700,
+  :where(.dark) .text-sky-800,
+  :where(.dark) .text-sky-900 {
+    color: var(--color-sky-300);
+  }
+  :where(.dark) .text-orange-600 {
+    color: var(--color-orange-400);
+  }
+  :where(.dark) .text-lime-700 {
+    color: var(--color-lime-400);
+  }
+
+}
+
+/* La cuadrícula decorativa en claro sobre fondo oscuro (fuera de la capa: .fondo-cuadricula tampoco está en una). */
+.dark .fondo-cuadricula {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
 }

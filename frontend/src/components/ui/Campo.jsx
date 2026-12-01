@@ -29,7 +29,7 @@ export default function Campo({
         aria-invalid={Boolean(error)}
         aria-describedby={descritoPor}
         rows={multilinea ? 3 : undefined}
-        className={`block w-full rounded-lg border bg-white px-3 py-2 text-sm shadow-xs outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 ${
+        className={`block w-full rounded-lg border bg-white px-3 py-2 text-sm shadow-xs transition outline-none placeholder:text-slate-400 focus:ring-4 disabled:bg-slate-50 disabled:text-slate-500 ${
           error
             ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
             : 'border-slate-300 focus:border-marca-500 focus:ring-marca-100'
@@ -42,7 +42,8 @@ export default function Campo({
         </p>
       )}
       {error && (
-        <p id={idError} className="mt-1 text-sm text-red-600">
+        <p id={idError} className="mt-1 flex items-start gap-1 text-sm text-red-600">
+          <span aria-hidden="true">⚠</span>
           {error}
         </p>
       )}

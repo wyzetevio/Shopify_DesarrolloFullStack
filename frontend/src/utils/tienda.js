@@ -1,5 +1,7 @@
 import { diasRestantes, formatearFecha } from './formato'
 import { quitarTildes } from './texto'
+import { normalizarTelefono } from './telefono'
+import { color, correo, maximo, obligatorio, telefono, url } from './validacion'
 
 /**
  * Situación de una tienda según docs/API_BACKEND.md ("Situación de una tienda").
@@ -56,6 +58,17 @@ export function vaciosANull(datos) {
 
 export const COLOR_POR_DEFECTO = '#059669'
 
+/** Reglas de "Nueva tienda" y "Configuración": las mismas del backend. */
+export const ESQUEMA_TIENDA = {
+  nombre: [obligatorio('el nombre de la tienda'), maximo(150)],
+  slug: [maximo(100)],
+  urlLogo: [url, maximo(500)],
+  urlBanner: [url, maximo(500)],
+  colorPrimario: [color],
+  correoContacto: [correo, maximo(150)],
+  telefonoContacto: [telefono, maximo(30)],
+}
+
 /** Datos editables de una tienda: los comparten "Nueva tienda" y "Configuración". */
 export function datosInicialesTienda(tienda) {
   return {
@@ -65,6 +78,6 @@ export function datosInicialesTienda(tienda) {
     urlBanner: tienda?.urlBanner ?? '',
     colorPrimario: tienda?.colorPrimario ?? COLOR_POR_DEFECTO,
     correoContacto: tienda?.correoContacto ?? '',
-    telefonoContacto: tienda?.telefonoContacto ?? '',
+    telefonoContacto: normalizarTelefono(tienda?.telefonoContacto),
   }
 }

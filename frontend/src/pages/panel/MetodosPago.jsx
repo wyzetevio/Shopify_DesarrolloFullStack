@@ -15,6 +15,7 @@ import Insignia from '../../components/ui/Insignia'
 import { useTiendas } from '../../context/TiendaContext'
 import { useDatos } from '../../hooks/useDatos'
 import { vaciosANull } from '../../utils/tienda'
+import { useAvisos } from '../../context/AvisosContext'
 
 const VACIO = { nombre: '', tipo: 'YAPE', instrucciones: '', datosPago: '' }
 
@@ -32,6 +33,7 @@ function FormularioMetodo({ inicial, textoBoton, onGuardar, onCancelar }) {
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
 
   function cambiar(evento) {
     setDatos({ ...datos, [evento.target.name]: evento.target.value })
@@ -44,6 +46,7 @@ function FormularioMetodo({ inicial, textoBoton, onGuardar, onCancelar }) {
     setMensaje('')
     try {
       await onGuardar(vaciosANull(datos))
+      avisar(inicial ? 'Método de pago actualizado.' : 'Método de pago agregado.')
       if (!inicial) setDatos(VACIO)
     } catch (e) {
       setErrores(e.errores ?? {})

@@ -14,6 +14,9 @@ import Insignia from '../../components/ui/Insignia'
 import { useTiendas } from '../../context/TiendaContext'
 import { useDatos } from '../../hooks/useDatos'
 import { formatearFechaHora, formatearSoles } from '../../utils/formato'
+import { maximo, numero, obligatorio } from '../../utils/validacion'
+import { useAvisos } from '../../context/AvisosContext'
+import { useValidacion } from '../../hooks/useValidacion'
 
 /** Situación de un descuento: el backend solo dice si está vigente; el resto se deduce de las fechas. */
 function situacion(d) {
@@ -35,6 +38,23 @@ function enDias(dias) {
   return fecha.toISOString().slice(0, 16)
 }
 
+const esquemaDescuento = (datos) => ({
+  codigo: [
+    obligatorio('un código'),
+    maximo(50),
+    (v) => (/^[A-Z0-9_-]+$/.test(v) ? '' : 'Usa solo letras, números, guiones o guion bajo.'),
+  ],
+  valor: [
+    obligatorio('el valor del descuento'),
+    numero({ min: 0, minExclusivo: true, max: datos.tipo === 'PORCENTAJE' ? 100 : undefined }),
+  ],
+  fechaInicio: [obligatorio('la fecha de inicio')],
+  fechaFin: [
+    obligatorio('la fecha de fin'),
+    (v, d) => (d.fechaInicio && v < d.fechaInicio ? 'Debe ser posterior a la fecha de inicio.' : ''),
+  ],
+})
+
 function FormularioDescuento({ inicial, textoBoton, onGuardar, onCancelar }) {
   const [datos, setDatos] = useState(() =>
     inicial
@@ -47,21 +67,26 @@ function FormularioDescuento({ inicial, textoBoton, onGuardar, onCancelar }) {
         }
       : { codigo: '', tipo: 'PORCENTAJE', valor: '', fechaInicio: enDias(0), fechaFin: enDias(30) },
   )
-  const [errores, setErrores] = useState({})
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(esquemaDescuento)
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const avisar = useAvisos()
 
   function cambiar(evento) {
     const { name, value } = evento.target
     // Sin espacios y en mayúsculas, igual que lo guarda el backend.
-    setDatos({ ...datos, [name]: name === 'codigo' ? value.toUpperCase().replace(/\s/g, '') : value })
+    const nuevos = { ...datos, [name]: name === 'codigo' ? value.toUpperCase().replace(/\s/g, '') : value }
+    setDatos(nuevos)
+    revisarSiHayError(evento.target.name, nuevos)
   }
+
+  const alSalir = (evento) => revisar(evento.target.name, datos)
 
   async function enviar(evento) {
     evento.preventDefault()
-    setEnviando(true)
-    setErrores({})
     setMensaje('')
+    if (!revisarTodo(datos)) return
+    setEnviando(true)
     try {
       await onGuardar({
         codigo: datos.codigo,
@@ -70,6 +95,7 @@ function FormularioDescuento({ inicial, textoBoton, onGuardar, onCancelar }) {
         fechaInicio: aApi(datos.fechaInicio),
         fechaFin: aApi(datos.fechaFin),
       })
+      avisar(inicial ? 'Descuento actualizado.' : 'Descuento creado.')
       if (!inicial) setDatos({ codigo: '', tipo: 'PORCENTAJE', valor: '', fechaInicio: enDias(0), fechaFin: enDias(30) })
     } catch (e) {
       setErrores(e.errores ?? {})
@@ -93,10 +119,11 @@ function FormularioDescuento({ inicial, textoBoton, onGuardar, onCancelar }) {
           maxLength={50}
           value={datos.codigo}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.codigo}
           ayuda="Lo escribe el cliente al pagar."
         />
-        <Campo etiqueta="Tipo" name="tipo" seleccion value={datos.tipo} onChange={cambiar} error={errores.tipo}>
+        <Campo etiqueta="Tipo" name="tipo" seleccion value={datos.tipo} onChange={cambiar} onBlur={alSalir} error={errores.tipo}>
           <option value="PORCENTAJE">Porcentaje (%)</option>
           <option value="MONTO_FIJO">Monto fijo (S/)</option>
         </Campo>
@@ -111,6 +138,7 @@ function FormularioDescuento({ inicial, textoBoton, onGuardar, onCancelar }) {
           required
           value={datos.valor}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.valor}
           ayuda={esPorcentaje ? 'Hasta 100.' : 'No puede superar el total de la compra.'}
         />
@@ -123,6 +151,7 @@ function FormularioDescuento({ inicial, textoBoton, onGuardar, onCancelar }) {
           required
           value={datos.fechaInicio}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.fechaInicio}
         />
         <Campo
@@ -133,6 +162,7 @@ function FormularioDescuento({ inicial, textoBoton, onGuardar, onCancelar }) {
           min={datos.fechaInicio}
           value={datos.fechaFin}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.fechaFin}
         />
       </div>

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { vaciosANull } from '../../utils/tienda'
+import { maximo, numero, obligatorio } from '../../utils/validacion'
 import Alerta from '../ui/Alerta'
 import Boton from '../ui/Boton'
 import Campo from '../ui/Campo'
 import Casilla from '../ui/Casilla'
+import { useAvisos } from '../../context/AvisosContext'
+import { useValidacion } from '../../hooks/useValidacion'
 
 function datosIniciales(producto) {
   return {
@@ -16,6 +19,12 @@ function datosIniciales(producto) {
   }
 }
 
+const ESQUEMA_PRODUCTO = {
+  nombre: [obligatorio('el nombre del producto'), maximo(150)],
+  precio: [obligatorio('el precio'), numero({ min: 0 })],
+  sku: [maximo(100)],
+}
+
 /**
  * Datos básicos de un producto. `onGuardar` recibe el cuerpo listo para la API y puede lanzar
  * un ErrorApi: sus errores por campo se muestran bajo cada input.
@@ -23,7 +32,8 @@ function datosIniciales(producto) {
  */
 export default function FormularioProducto({ producto, categorias, textoBoton, onGuardar, deshabilitado = false }) {
   const [datos, setDatos] = useState(() => datosIniciales(producto))
-  const [errores, setErrores] = useState({})
+  const avisar = useAvisos()
+  const { errores, setErrores, revisar, revisarSiHayError, revisarTodo } = useValidacion(ESQUEMA_PRODUCTO)
   const [aviso, setAviso] = useState({ tipo: 'error', texto: '' })
   const [enviando, setEnviando] = useState(false)
 
@@ -35,8 +45,12 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
 
   function cambiar(evento) {
     const { name, value, type, checked } = evento.target
-    setDatos({ ...datos, [name]: type === 'checkbox' ? checked : value })
+    const nuevos = { ...datos, [name]: type === 'checkbox' ? checked : value }
+    setDatos(nuevos)
+    revisarSiHayError(evento.target.name, nuevos)
   }
+
+  const alSalir = (evento) => revisar(evento.target.name, datos)
 
   async function enviar(evento) {
     evento.preventDefault()
@@ -46,8 +60,11 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
       setErrores({ categoriaId: 'Esta categoría está desactivada. Elige otra, elige "Sin categoría" o reactívala.' })
       return
     }
+    if (!revisarTodo(datos)) {
+      setAviso({ tipo: 'error', texto: 'Revisa los campos marcados.' })
+      return
+    }
     setEnviando(true)
-    setErrores({})
     try {
       await onGuardar(
         vaciosANull({
@@ -55,7 +72,7 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
           categoriaId: datos.categoriaId ? Number(datos.categoriaId) : null,
         }),
       )
-      if (producto) setAviso({ tipo: 'exito', texto: 'Cambios guardados.' })
+      if (producto) avisar('Cambios guardados.')
     } catch (error) {
       setErrores(error.errores ?? {})
       setAviso({
@@ -77,6 +94,7 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
         maxLength={150}
         value={datos.nombre}
         onChange={cambiar}
+        onBlur={alSalir}
         error={errores.nombre}
         disabled={deshabilitado}
       />
@@ -86,6 +104,7 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
         multilinea
         value={datos.descripcion}
         onChange={cambiar}
+        onBlur={alSalir}
         error={errores.descripcion}
         disabled={deshabilitado}
       />
@@ -100,6 +119,7 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
           required
           value={datos.precio}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.precio}
           disabled={deshabilitado}
         />
@@ -109,6 +129,7 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
           seleccion
           value={datos.categoriaId}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.categoriaId}
           disabled={deshabilitado}
         >
@@ -126,6 +147,7 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
           maxLength={100}
           value={datos.sku}
           onChange={cambiar}
+          onBlur={alSalir}
           error={errores.sku}
           ayuda="Código interno. No se repite en la tienda."
           disabled={deshabilitado}
@@ -137,6 +159,7 @@ export default function FormularioProducto({ producto, categorias, textoBoton, o
         name="destacado"
         checked={datos.destacado}
         onChange={cambiar}
+        onBlur={alSalir}
         disabled={deshabilitado}
       />
       <div className="flex justify-end">
